@@ -2,26 +2,52 @@ version: "2"
 # service
 services:
   # web
-  web:
-    build: ./config/web
+  app:
+    build:
+      context: ./php
+    container_name: app
+    working_dir: /var/www/html
     ports:
       - "8080:80"
     volumes:
-      - ./html/app:/var/www/html
+      - ./app:/var/www/html
     restart: always
+    networks:
+      - laravel
+
+  # network
+  web:
+    image: nginx:latest
+    container_name: web
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+      - ./app:/var/www/html
     depends_on:
-      - mysql
-  # db
-  mysql:
-    image: mysql:5.7
+      - app
+    restart: always
+    networks:
+      - laravel
+
+  # MariaDB
+  db:
+    image: mariadb:10.9
     platform: linux/x86_64
     container_name: db
     user: "1000:50"
     ports:
       - "3306:3306"
     volumes:
-    - ./config/mysql/data:/var/lib/mysql
-    - ./config/mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+    - ./mysql/data:/var/lib/mysql
+    - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf
     environment:
       MYSQL_ROOT_PASSWORD: root
     command: --innodb-use-native-aio=0
+
+  volumes:
+    dbdata:
+
+  networks:
+    laravel:
